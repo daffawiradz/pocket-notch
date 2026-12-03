@@ -9,7 +9,39 @@
 </head>
 <body>
   <div id="island" class="island" data-view="idle" data-tab="home" data-playing="0">
-    <i class="ear l"></i><i class="ear r"></i>
+    <i class="ear l" aria-hidden="true"><svg viewBox="0 0 24 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="ear-fill" d="M0 0H24V24C24 10.745 13.255 0 0 0Z"/><path class="ear-line" d="M0 .5C13.255 .5 23.5 10.745 23.5 24"/></svg></i><i class="ear r" aria-hidden="true"><svg viewBox="0 0 24 24" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="ear-fill" d="M0 0H24V24C24 10.745 13.255 0 0 0Z"/><path class="ear-line" d="M0 .5C13.255 .5 23.5 10.745 23.5 24"/></svg></i>
+    <!-- Satu permukaan SVG: fill, efek kaca, dan outline mengikuti kontur yang sama. -->
+    <svg class="seamless-shell" id="seamlessShell" xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 188 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="shellSurface" x1="0%" y1="0%" x2="90%" y2="100%">
+          <stop class="shell-stop-top" offset="0%"/>
+          <stop class="shell-stop-mid" offset="58%"/>
+          <stop class="shell-stop-bottom" offset="100%"/>
+        </linearGradient>
+        <!-- Neon memakai kontur yang sama dengan badan, bukan border kedua. -->
+        <linearGradient id="shellNeon" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop class="shell-neon-left" offset="0%"/>
+          <stop class="shell-neon-mid" offset="48%"/>
+          <stop class="shell-neon-right" offset="100%"/>
+        </linearGradient>
+        <filter id="shellWideGlow" x="-18%" y="-100%" width="136%" height="300%" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="5"/>
+        </filter>
+        <filter id="shellCloseGlow" x="-10%" y="-80%" width="120%" height="260%" color-interpolation-filters="sRGB">
+          <feGaussianBlur stdDeviation="1.65"/>
+        </filter>
+        <radialGradient id="shellShine" cx="7%" cy="0%" r="100%" fx="7%" fy="0%">
+          <stop class="shell-shine-start" offset="0%"/>
+          <stop class="shell-shine-end" offset="75%"/>
+        </radialGradient>
+      </defs>
+      <path id="shellGlowWide" class="shell-glow shell-glow-wide"/>
+      <path id="shellFill" class="shell-fill" fill="url(#shellSurface)"/>
+      <path id="shellLight" class="shell-light" fill="url(#shellShine)"/>
+      <path id="shellGlowClose" class="shell-glow shell-glow-close"/>
+      <path id="shellEdge" class="shell-outline"/>
+    </svg>
     <div class="bubble" id="bubble"><b id="bubbleName"></b><span id="bubbleText"></span></div>
     <div class="clip">
       <div class="grid-floor"></div>
@@ -179,6 +211,8 @@
   <script src="../shared/pet-art.js"></script>
   <script src="../shared/pet-motion.js"></script>
   <script src="../shared/focus.js"></script>
+  <script src="../shared/mini-layout.js"></script>
+  <script src="../shared/notch-shape.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

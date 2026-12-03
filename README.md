@@ -43,7 +43,7 @@ Butuh Node.js 20+ di Windows.
 npm install
 npm start
 ```
-atau klik dua kali `start.bat`. Coba UI tanpa musik Windows: `npm run start:mock`. Test logika: `npm test` (25 kasus, termasuk timer fokus, ekspresi maskot, anti-pengulangan gerak, dan interaksi persona).
+atau klik dua kali `start.bat`. Coba UI tanpa musik Windows: `npm run start:mock`. Test logika: `npm test` (27 kasus, termasuk timer fokus, ekspresi maskot, anti-pengulangan gerak, dan interaksi persona).
 
 ## Build installer + uninstaller
 ```
@@ -127,3 +127,23 @@ Seret file/folder ke notch → panel otomatis membuka tab **SHELF** dan file dis
 ## Improvement terbaru — Centered Clock & Full-Width Mascot Track
 
 Waktu di tampilan notch idle sekarang diposisikan tepat di tengah, sedangkan maskot berjalan dari ujung kiri ke ujung kanan di **belakang** teks jam. Kecepatan langkah mengikuti lebar notch serta jenis gerakan; Focus Mode dan format jam berbeda tetap didukung. Perubahan ini memakai vanilla JavaScript, Web Animations API (WAAPI), dan CSS yang sudah digunakan di proyek. Detail: [`CENTERED-CLOCK-FULL-TRACK-CHANGELOG.md`](CENTERED-CLOCK-FULL-TRACK-CHANGELOG.md).
+
+
+## Integrasi v1.0.7 — Smooth Curves & Content-Sized Mini
+
+Dua perbaikan dari patch Smooth Curves v4 kini langsung terintegrasi ke **source utama v1.0.7**, tanpa script overlay patch:
+
+- Lengkungan bahu notch menggunakan kurva SVG Bézier yang antialias dan mengikuti lebar/tinggi bahu ketika membuka panel. Gradien radial dengan stop tajam dihapus. Transisi dimensi notch menggunakan easing lembut tanpa overshoot. Di mode melayang, bahu tetap tersembunyi seperti semula.
+- Mini player menghitung lebar dari judul/lirik yang diukur memakai font UI asli + lebar maskot atau equalizer + jam + indikator Focus Mode yang tampil + gap dan padding. Tidak lagi memakai batas minimum 280 px atau kelipatan 20 px. Teks panjang dipotong sesuai batas maksimum di Settings; mode lebar manual tetap mempertahankan angka setting.
+- Berkas terkait: `src/renderer/index.html`, `src/renderer/styles.css`, `src/renderer/app.js`, `src/shared/mini-layout.js`, dan `test/run.js`. Jam tengah dan jalur maskot full-width dari v3 tetap dipertahankan.
+
+**Catatan distribusi:** ZIP source ini sengaja tidak membawa `node_modules`, `dist`/installer lama, maupun folder `pocket-notch` terduplikasi yang memiliki conflict marker Git. Instal dependencies dengan `npm install`; installer baru dapat dibuat di Windows melalui `npm run dist`. Versi di `package.json` tetap 1.0.7 agar tidak mengubah mekanisme updater tanpa keputusan rilis.
+
+
+## Update desain notch (seamless contour)
+
+Versi integrasi ini menyatukan bahu, badan, dan garis tepi notch menjadi satu SVG kontinu untuk menghilangkan sambungan dua style yang tampak kasar. Lihat `SEAMLESS-NOTCH-SHELL-CHANGELOG.md`.
+
+
+### Neon Glow Seamless Shell
+Perubahan tepi neon pada kontur tunggal dijelaskan pada [`NEON-GLOW-SEAMLESS-SHELL-CHANGELOG.md`](NEON-GLOW-SEAMLESS-SHELL-CHANGELOG.md).

@@ -13,6 +13,8 @@ const { createRouter, SAMPLES } = require('../src/main/device-router');
 const focus = require('../src/shared/focus');
 const mascot = require('../src/shared/pet-art');
 const petMotion = require('../src/shared/pet-motion');
+const miniLayout = require('../src/shared/mini-layout');
+const notchShape = require('../src/shared/notch-shape');
 
 let pass = 0;
 const t = async (name, fn) => {
@@ -66,6 +68,34 @@ const t = async (name, fn) => {
     assert.ok(petMotion.activities.some((a) => !a.travel));
   });
 
+  await t('notch: kurva bahu, badan dan border menggunakan satu jalur kontinu', () => {
+    const panel = notchShape.shape(566, 318, 23, 28);
+    assert.strictEqual(panel.viewBox, '0 0 612 318');
+    assert.ok(panel.fill.startsWith(panel.outline));
+    assert.ok(panel.fill.endsWith(' L 0 0 Z'));
+    assert.ok(panel.outline.includes('L 23 290 Q 23 318 51 318'));
+    assert.ok(panel.outline.includes('L 589 23'));
+    const mini = notchShape.shape(266, 30, 14, 18);
+    assert.strictEqual(mini.fullWidth, 294);
+    assert.ok(!mini.fill.includes('NaN'));
+    assert.ok(!notchShape.shape(0, 0, -5, 0).fill.includes('NaN'));
+  });
+
+  await t('notch: neon glow memakai satu kontur SVG dan mengikuti setting glow', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const html = fs.readFileSync(path.join(__dirname, '../src/renderer/index.html'), 'utf8');
+    const css = fs.readFileSync(path.join(__dirname, '../src/renderer/styles.css'), 'utf8');
+    const renderer = fs.readFileSync(path.join(__dirname, '../src/renderer/app.js'), 'utf8');
+    for (const id of ['shellGlowWide', 'shellGlowClose', 'shellEdge']) {
+      assert.ok(html.includes(`id="${id}"`), `${id}: elemen SVG tidak tersedia`);
+      assert.ok(renderer.includes(`${id === 'shellEdge' ? 'edge' : id === 'shellGlowWide' ? 'glowWide' : 'glowClose'}.setAttribute('d', g.outline)`), `${id}: kontur SVG tidak mengikuti geometri`);
+    }
+    assert.ok(html.includes('id="shellNeon"'));
+    assert.ok(css.includes('opacity: calc(.52 * var(--glow))'), 'glow harus mengikuti preferensi pengguna');
+    assert.ok(css.includes('.island.surface-ready::after { display: none !important; }'), 'border lama harus tetap nonaktif');
+  });
+
   await t('maskot: jalur full notch, arah bolak-balik dan tempo sesuai lebar', () => {
     const small = petMotion.walkBounds(172, 21);
     const wide = petMotion.walkBounds(296, 21);
@@ -104,6 +134,19 @@ const t = async (name, fn) => {
     }
     assert.strictEqual(petMotion.blinkDelay(() => 0), 2600);
     assert.strictEqual(petMotion.blinkDelay(() => 1), 7700);
+  });
+
+  await t('mini: lebar mengikuti konten, elemen tersembunyi tidak dihitung, batas maksimal tetap', () => {
+    const spec = { fixedWidths: [20, 50], gap: 8, paddingLeft: 13, paddingRight: 13, maxWidth: 560 };
+    const short = miniLayout.measure({ ...spec, labelWidth: 44 });
+    const medium = miniLayout.measure({ ...spec, labelWidth: 160 });
+    const long = miniLayout.measure({ ...spec, labelWidth: 999 });
+    assert.ok(short < 280 && short >= 148, `notch pendek: ${short}px`);
+    assert.ok(medium > short, 'notch mengikuti teks yang lebih panjang');
+    assert.strictEqual(long, 560);
+    assert.ok(miniLayout.measure({ ...spec, fixedWidths: [20, 50, 15], labelWidth: 44 }) > short,
+      'indikator fokus menambah lebar bila tampil');
+    assert.strictEqual(miniLayout.measure({ ...spec, labelWidth: 999, maxWidth: 380 }), 380);
   });
 
   await t('parseLrc basic + multi stamp + offset', () => {

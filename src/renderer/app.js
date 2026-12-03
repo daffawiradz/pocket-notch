@@ -43,6 +43,56 @@
 
   // ───────────────────────── state ─────────────────────────
   const island = $('#island');
+  // Unifikasi permukaan notch: seluruh lengkungan dan badan adalah satu path.
+  // ResizeObserver mengikuti animasi dimensi CSS frame demi frame.
+  function initSeamlessShell() {
+    const geo = window.NOTCH_SHAPE;
+    const svg = $('#seamlessShell');
+    const fill = $('#shellFill');
+    const shine = $('#shellLight');
+    const edge = $('#shellEdge');
+    const glowWide = $('#shellGlowWide');
+    const glowClose = $('#shellGlowClose');
+    if (!geo || !svg || !fill || !shine || !edge || !glowWide || !glowClose) return;
+    function redraw() {
+      const style = window.getComputedStyle(island);
+      const width = parseFloat(style.width) || island.offsetWidth;
+      const height = parseFloat(style.height) || island.offsetHeight;
+      const ear = parseFloat(style.getPropertyValue('--ear')) || 14;
+      const radius = parseFloat(style.getPropertyValue('--r')) || 18;
+      const g = geo.shape(width, height, ear, radius);
+      svg.setAttribute('viewBox', g.viewBox);
+      fill.setAttribute('d', g.fill);
+      shine.setAttribute('d', g.fill);
+      edge.setAttribute('d', g.outline);
+      glowWide.setAttribute('d', g.outline);
+      glowClose.setAttribute('d', g.outline);
+    }
+    redraw();
+    island.classList.add('surface-ready');
+    if (typeof ResizeObserver === 'function') {
+      new ResizeObserver(redraw).observe(island);
+    } else {
+      window.addEventListener('resize', redraw);
+    }
+    // Data theme/floating bisa berubah tanpa resize.
+    new MutationObserver(redraw).observe(document.documentElement, {
+      attributes: true, attributeFilter: ['data-float', 'data-theme', 'data-fx'],
+    });
+    // Variabel --ear dianimasikan bersamaan dengan ukuran sehingga visual
+    // tetap tersinkron selama mode idle/mini/panel berganti.
+    island.addEventListener('transitionrun', (event) => {
+      if (event.propertyName !== '--ear') return;
+      const step = () => {
+        redraw();
+        if (island.getAnimations().some((a) => a.playState === 'running' && a.effect &&
+          a.effect.target === island)) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    });
+  }
+  initSeamlessShell();
+
   const aiInput = $('#aiInput');
   const aiLog = $('#aiLog');
 
@@ -462,7 +512,11 @@
     const sec = state.s && state.s.showSeconds;
     $('#idleTime').innerHTML =
       `${t.hh}<span class="colon">:</span>${t.mm}` + (sec ? `<span class="sec">:${t.ss}</span>` : '') + (t.ap ? ` <span class="ap">${t.ap}</span>` : '');
-    $('#miniTime').textContent = `${t.hh}:${t.mm}`;
+    const miniTime = `${t.hh}:${t.mm}`;
+    if ($('#miniTime').textContent !== miniTime) {
+      $('#miniTime').textContent = miniTime;
+      if (state.s && state.s.miniAuto) requestAnimationFrame(() => updateMiniWidth($('#miniText').textContent));
+    }
     $('#homeTime').textContent = `${t.hh}:${t.mm}` + (sec ? `:${t.ss}` : '') + (t.ap ? ` ${t.ap}` : '');
     $('#homeDate').textContent = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' });
     $('#homeGreeting').textContent = d.getHours() < 11 ? 'GOOD MORNING / SELAMAT PAGI'
@@ -1115,17 +1169,48 @@
     }
   }
 
+  // Lebar mini ditentukan oleh konten aktual, bukan pembulatan 20px/minimum 280px.
+  // Hanya membaca ukuran elemen fixed (jam, maskot/equalizer, indikator fokus),
+  // agar container teks flex:1 yang sedang terpotong tidak menyebabkan feedback.
   function updateMiniWidth(text) {
     const s = state.s;
     if (!s) return;
-    let w = s.miniMaxWidth;
-    if (s.miniAuto) {
-      const m = $('#miniMeasure');
-      m.textContent = text || '';
-      const overhead = 32 + 20 + 50 + 20 + 24 + (state.focus && state.focus.status === 'running' ? 18 : 0);
-      w = Math.min(s.miniMaxWidth, Math.max(280, Math.ceil((m.offsetWidth + overhead) / 20) * 20));
+    if (!s.miniAuto) {
+      root.style.setProperty('--mini-w', s.miniMaxWidth + 'px');
+      return;
     }
-    root.style.setProperty('--mini-w', w + 'px');
+    const mini = $('.v-mini');
+    const meter = $('#miniMeasure');
+    const label = $('#miniText');
+    if (!mini || !meter || !label) return;
+
+    const labelStyle = getComputedStyle(label);
+    meter.style.font = labelStyle.font;
+    meter.style.letterSpacing = labelStyle.letterSpacing;
+    meter.style.textTransform = labelStyle.textTransform;
+    meter.textContent = String(text || '');
+    const labelWidth = meter.getBoundingClientRect().width;
+    const style = getComputedStyle(mini);
+    const fixedWidths = [];
+    for (const child of mini.children) {
+      if (child === label.parentElement || child.contains(label)) continue;
+      const childStyle = getComputedStyle(child);
+      if (child.hidden || childStyle.display === 'none' || childStyle.position === 'absolute') continue;
+      fixedWidths.push(child.getBoundingClientRect().width);
+    }
+    const result = window.MINI_LAYOUT.measure({
+      labelWidth, fixedWidths,
+      gap: parseFloat(style.columnGap) || 0,
+      paddingLeft: parseFloat(style.paddingLeft) || 0,
+      paddingRight: parseFloat(style.paddingRight) || 0,
+      maxWidth: s.miniMaxWidth,
+    });
+    root.style.setProperty('--mini-w', result + 'px');
+  }
+
+  // Hitung ulang setelah font pixel selesai dimuat agar ukuran teks tepat.
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => updateMiniWidth($('#miniText').textContent));
   }
 
   function setMini(text) {

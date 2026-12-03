@@ -10,6 +10,7 @@
   --speed: 1; --glow: 1; --idle-w: 160px; --nh: 30px; --ear: 14px; --earbg: #0b0616; --ec: color-mix(in srgb, var(--c1) 60%, var(--c2));
   --dur: calc(.6s / var(--speed));
   --ease: cubic-bezier(.22, 1.22, .36, 1);
+  --notch-shape-ease: cubic-bezier(.22, .82, .25, 1);
 }
 html[data-theme='cyber']  { --c1: #00f0ff; --c2: #3b82ff; --c3: #00ffb3; }
 html[data-theme='matrix'] { --c1: #39ff14; --c2: #00ff9c; --c3: #b6ff00; }
@@ -26,8 +27,10 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   position: absolute; top: var(--top); left: 50%; transform: translateX(-50%);
   width: var(--w); height: var(--h);
   border-radius: var(--rt) var(--rt) var(--r) var(--r);
-  transition: width var(--dur) var(--ease), height var(--dur) var(--ease),
-              border-radius var(--dur) var(--ease), top var(--dur) var(--ease),
+  transition: width calc(.48s / var(--speed)) var(--notch-shape-ease),
+              height calc(.48s / var(--speed)) var(--notch-shape-ease),
+              border-radius calc(.48s / var(--speed)) var(--notch-shape-ease),
+              top calc(.48s / var(--speed)) var(--notch-shape-ease),
               opacity .9s ease, filter .9s ease;
   isolation: isolate;
 }
@@ -83,13 +86,25 @@ html[data-fx='lite'][data-sleep='1'] .island[data-view='idle'] { animation: none
 html[data-sleep='1'] .island[data-view='idle'] .zzz { display: block; }
 html[data-fx='lite'] .zzz { display: none !important; }
 
-/* ears: sudut atas melengkung keluar & menyatu dengan tepi layar (seperti notch iPhone) */
-.ear { position: absolute; top: 0; width: var(--ear); height: var(--ear); z-index: 3; pointer-events: none; display: none; }
+/* Bahu cekung notch: vektor Bezier, bukan batas tajam radial-gradient.
+   SVG berskala mengikuti --ear, jadi lengkung ikut berubah saat expand/collapse. */
+.ear { position: absolute; top: 0; width: var(--ear); height: var(--ear); z-index: 3;
+  pointer-events: none; display: none;
+  transition: width calc(.48s / var(--speed)) var(--notch-shape-ease),
+              height calc(.48s / var(--speed)) var(--notch-shape-ease),
+              left calc(.48s / var(--speed)) var(--notch-shape-ease),
+              right calc(.48s / var(--speed)) var(--notch-shape-ease); }
+.island[data-view='panel'] { --ear: 23px; }
 html[data-float='0'] .ear { display: block; }
-.ear.l { left: calc(var(--ear) * -1);
-  background: radial-gradient(circle at 0 100%, transparent calc(var(--ear) - 1.5px), var(--ec) calc(var(--ear) - 1.5px), var(--ec) var(--ear), var(--earbg) var(--ear)); }
-.ear.r { right: calc(var(--ear) * -1);
-  background: radial-gradient(circle at 100% 100%, transparent calc(var(--ear) - 1.5px), var(--ec) calc(var(--ear) - 1.5px), var(--ec) var(--ear), var(--earbg) var(--ear)); }
+.ear.l { left: calc(var(--ear) * -1); }
+.ear.r { right: calc(var(--ear) * -1); }
+.ear svg { display: block; width: 100%; height: 100%; overflow: visible; shape-rendering: geometricPrecision; }
+.ear.r svg { transform: scaleX(-1); }
+.ear .ear-fill { fill: var(--earbg); }
+.ear .ear-line { fill: none; stroke: var(--ec); stroke-width: 1.1;
+  stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .82; }
+.ear.l .ear-line { stroke: color-mix(in srgb, var(--c1) 68%, var(--c2)); }
+.ear.r .ear-line { stroke: color-mix(in srgb, var(--c2) 68%, var(--c1)); }
 html[data-float='0'] .island::before { clip-path: inset(var(--ear) 0 0 0); }
 
 /* border neon berputar + glow */
@@ -155,7 +170,7 @@ html[data-fx='lite'] .grid-floor { animation: none; }
 @keyframes blink { 50% { opacity: .15; } }
 
 /* mini */
-.v-mini { padding: 0 18px 0 14px; gap: 10px; }
+.v-mini { padding: 0 13px; gap: 10px; }
 .mini-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: center;
   font-size: 20px; line-height: 1; padding-top: 2px; text-shadow: 0 0 6px var(--c1); }
 .mini-text span { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; animation: lyin calc(.35s / var(--speed)) ease; }
@@ -452,7 +467,7 @@ html[data-scan='1'] .clip::after { opacity:.28; background:repeating-linear-grad
 .idle-focus { font-size: 15px; color: var(--c2); border-left: 1px solid rgba(255,255,255,.13); padding-left: 8px; line-height: 1; white-space: nowrap; }
 .idle-focus[hidden], .mini-focus[hidden] { display: none; }
 .mini-focus { font-size: 17px; color: var(--c2); }
-.v-mini { gap: 11px; }
+.v-mini { gap: 8px; }
 .mini-text { text-align: left; color: var(--ink); text-shadow: none; }
 .mini-time { color: var(--dim); text-shadow: none; }
 .eq i { background: linear-gradient(to top, var(--c1), var(--c2)); }
@@ -768,3 +783,102 @@ html[data-pet='0'] .pet-lane { display:none; }
 }
 html[data-fx='lite'] .pet-slot .pet-arm-left,html[data-fx='lite'] .pet-slot .pet-arm-right,
 html[data-fx='lite'] .pet-slot .pet-foot-left,html[data-fx='lite'] .pet-slot .pet-foot-right { animation:none !important; }
+
+/* Mini berukuran pas konten (updateMiniWidth di app.js), tanpa lebar minimum 280px. */
+.v-mini .mini-text { min-width: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .island { transition-duration: .01ms !important; }
+}
+
+
+/* ═════════════════════════════════════════════════════════════════════════════
+   UNIFIED NOTCH SHELL v5 — bahu + body + stroke pada kontur yang SAMA.
+   Renderer mengatur satu path SVG mengikuti lebar/tinggi island (ResizeObserver).
+   Elemen .ear lama dipertahankan sebagai fallback jika JS gagal sebelum init.
+   ═════════════════════════════════════════════════════════════════════════════ */
+@property --ear {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 14px;
+}
+.island {
+  --ear: 14px;
+  /* Satu material untuk seluruh badan dan lengkungan, menyesuaikan tema. */
+  --shell-top: color-mix(in srgb, var(--earbg) 78%, var(--c1) 22%);
+  --shell-mid: color-mix(in srgb, var(--earbg) 50%, var(--bg) 50%);
+  --shell-bottom: var(--bg);
+  --shell-shine: color-mix(in srgb, var(--c1) 33%, transparent);
+  --shell-stroke: color-mix(in srgb, var(--c2) 25%, rgba(255,239,226,.7));
+  transition: width calc(.48s / var(--speed)) var(--notch-shape-ease),
+              height calc(.48s / var(--speed)) var(--notch-shape-ease),
+              border-radius calc(.48s / var(--speed)) var(--notch-shape-ease),
+              --ear calc(.48s / var(--speed)) var(--notch-shape-ease),
+              top calc(.48s / var(--speed)) var(--notch-shape-ease),
+              opacity calc(.45s / var(--speed)) ease,
+              filter calc(.45s / var(--speed)) ease;
+}
+.island[data-view='panel'] { --ear: 23px; }
+.seamless-shell { display: none; }
+html[data-float='0'] .island.surface-ready .seamless-shell {
+  position: absolute;
+  display: block;
+  top: 0;
+  left: calc(-1 * var(--ear));
+  width: calc(100% + var(--ear) * 2);
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.seamless-shell .shell-stop-top { stop-color: var(--shell-top); }
+.seamless-shell .shell-stop-mid { stop-color: var(--shell-mid); }
+.seamless-shell .shell-stop-bottom { stop-color: var(--shell-bottom); }
+.seamless-shell .shell-shine-start { stop-color: var(--shell-shine); stop-opacity: .2; }
+.seamless-shell .shell-shine-end { stop-color: var(--shell-shine); stop-opacity: 0; }
+.seamless-shell .shell-light { opacity: .6; }
+/* Kontur neon v6: dua lapis blur plus hairline memakai path yang sama.
+   --glow dari Settings tetap mengatur intensitas efek. */
+.seamless-shell .shell-neon-left { stop-color: var(--c1); }
+.seamless-shell .shell-neon-mid { stop-color: var(--c3); }
+.seamless-shell .shell-neon-right { stop-color: var(--c2); }
+.seamless-shell .shell-glow,
+.seamless-shell .shell-outline {
+  fill: none;
+  stroke: url(#shellNeon);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.seamless-shell .shell-glow-wide {
+  stroke-width: 7;
+  filter: url(#shellWideGlow);
+  opacity: calc(.52 * var(--glow));
+}
+.seamless-shell .shell-glow-close {
+  stroke-width: 3.2;
+  filter: url(#shellCloseGlow);
+  opacity: calc(.67 * var(--glow));
+}
+.seamless-shell .shell-outline {
+  stroke-width: 1.1;
+  opacity: .88;
+}
+html[data-fx='lite'] .seamless-shell .shell-glow-wide { opacity: calc(.26 * var(--glow)); }
+html[data-fx='lite'] .seamless-shell .shell-glow-close { opacity: calc(.4 * var(--glow)); }
+.island[data-view='panel'] .seamless-shell .shell-glow-wide { opacity: calc(.62 * var(--glow)); }
+.island[data-view='panel'] .seamless-shell .shell-glow-close { opacity: calc(.8 * var(--glow)); }
+html[data-fx='lite'] .island[data-view='panel'] .seamless-shell .shell-glow-wide { opacity: calc(.28 * var(--glow)); }
+html[data-fx='lite'] .island[data-view='panel'] .seamless-shell .shell-glow-close { opacity: calc(.45 * var(--glow)); }
+/* Matikan sistem ganda SEBELUM menampilkan kontur tunggal, agar warna dan
+   tepi tidak bisa berbeda antara bagian melengkung dan badan notch. */
+html[data-float='0'] .island.surface-ready .ear { display: none !important; }
+html[data-float='0'] .island.surface-ready::before,
+html[data-float='0'] .island.surface-ready::after { display: none !important; }
+html[data-float='0'] .island.surface-ready .clip {
+  background: transparent;
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .island { transition-duration: .01ms !important; }
+}
